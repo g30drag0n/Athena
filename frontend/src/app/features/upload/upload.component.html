@@ -1,0 +1,60 @@
+<div class="min-h-screen flex flex-col">
+  <header class="border-b-[3px] border-ink bg-ink text-paper px-8 py-6">
+    <h1 class="brutal-title text-5xl md:text-6xl">ATHENA</h1>
+    <p class="font-mono text-sm tracking-wide mt-1 opacity-80">BY ODYSSEAN LABS — DECISION LINEAGE FROM RAW DATA</p>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-6 py-12">
+    <div class="w-full max-w-2xl brutal-panel p-8">
+      <h2 class="brutal-heading text-2xl mb-1">New Project</h2>
+      <p class="font-mono text-sm mb-6">Upload a client's emails, transcripts, and notes. We'll build the graph.</p>
+
+      <label class="font-mono text-xs uppercase font-bold tracking-wide block mb-2">Project name</label>
+      <input
+        type="text"
+        class="w-full border-[3px] border-ink px-4 py-3 font-mono text-base mb-6 outline-none focus:bg-paper"
+        placeholder="e.g. Acme Corp Engagement"
+        [(ngModel)]="projectName"
+      />
+
+      <label class="font-mono text-xs uppercase font-bold tracking-wide block mb-2">Files (.txt, .pdf, .eml, .mbox)</label>
+      <div
+        class="border-[3px] border-dashed border-ink px-6 py-10 text-center font-mono cursor-pointer mb-4"
+        [class.bg-paper]="isDragging"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        (click)="fileInput.click()"
+      >
+        <p class="font-bold uppercase">Drag &amp; drop files here</p>
+        <p class="text-sm mt-1">or click to browse</p>
+        <input
+          #fileInput
+          type="file"
+          multiple
+          class="hidden"
+          [attr.accept]="acceptedExtensions.join(',')"
+          (change)="onFileInputChange($event)"
+        />
+      </div>
+
+      <ul class="mb-6" *ngIf="files.length > 0">
+        <li
+          *ngFor="let file of files"
+          class="flex justify-between items-center border-2 border-ink px-3 py-2 mb-2 font-mono text-sm bg-paper"
+        >
+          <span class="truncate">{{ file.name }}</span>
+          <button class="font-bold text-decision uppercase ml-3" (click)="removeFile(file)">Remove</button>
+        </li>
+      </ul>
+
+      <p *ngIf="errorMessage" class="border-2 border-decision text-decision font-mono text-sm px-3 py-2 mb-4">
+        {{ errorMessage }}
+      </p>
+
+      <button class="brutal-btn w-full" [disabled]="!canAnalyze" (click)="analyze()">
+        {{ isSubmitting ? 'Uploading…' : 'Analyze' }}
+      </button>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,25 @@
+MEMO
+To: Engineering Leadership
+From: Priya Raman, Finance Partner
+Date: Oct 4, 2025
+Re: Project Titan — Q3 Budget Overrun Analysis
+
+Summary
+
+Project Titan's cloud infrastructure spend reached $1.2M in Q3 against a
+projected $350K, a 240% overrun. The primary driver is the GPU cluster
+provisioned for the real-time recommendation model, which has run at full
+utilization since August without a corresponding increase in throughput.
+
+At the current burn rate, Titan would consume the entire annual infra
+budget for all of engineering by the end of Q4 — before the customer pilot
+generates any revenue.
+
+Recommendation
+
+Given the scale of the overrun and the 6-8 week delay to a stable release,
+I recommend winding down Project Titan rather than requesting additional
+budget. The wind-down should happen before further GPU costs accrue.
+
+This memo and the underlying budget overrun data informed the decision
+Sarah Chen made on Oct 4 to kill Project Titan.

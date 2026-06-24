@@ -1,0 +1,20 @@
+Slack export: #eng-leadership
+Exported range: Oct 4-5, 2025
+
+[Oct 4, 2:14 PM] David Okafor: just heard secondhand that Titan is getting killed?? is this real
+
+[Oct 4, 2:16 PM] David Okafor: we are 5 weeks from the pilot, this feels insane
+
+[Oct 4, 3:40 PM] Marcus Webb: David — sorry you heard it that way, that's on us. Sarah made the call this morning after Priya's budget overrun numbers came in. Can we grab 15 min so I can walk you through the reasoning directly?
+
+[Oct 4, 3:42 PM] David Okafor: yeah let's talk. I still think this is escalated to the wrong level, this should go to Sarah directly not just to me
+
+[Oct 4, 4:05 PM] Marcus Webb: fair, I'll loop her in. Sarah — can you join David and me tomorrow morning to talk through the Titan wind-down?
+
+[Oct 5, 9:02 AM] Sarah Chen: yes, happy to. David, I know the timing is brutal. The short version is the GPU spend on Titan was going to blow our infra budget for the entire year before we'd even shipped to a single customer. I'm responsible for that budget call, so I want you to hear it from me directly.
+
+[Oct 5, 9:10 AM] David Okafor: appreciate you taking the time. I still don't love it but I get the math.
+
+[Oct 5, 9:12 AM] Priya Raman: for context, I'm attaching the full budget overrun memo to this thread in case anyone on the Titan team wants the detailed breakdown. titan_postmortem_memo.pdf
+
+[Oct 5, 9:13 AM] Priya Raman: that memo is what informed Sarah's decision, so wanted the team to be able to see the actual numbers and not just take it on faith

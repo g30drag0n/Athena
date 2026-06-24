@@ -1,0 +1,37 @@
+From: Sarah Chen <sarah.chen@acmecorp.com>
+To: Marcus Webb <marcus.webb@acmecorp.com>, Priya Raman <priya.raman@acmecorp.com>
+Date: Oct 4, 2025
+Subject: Re: Project Titan - next steps
+
+Marcus, Priya —
+
+Following up on yesterday's leadership sync. After reviewing the Q3 budget
+overrun numbers Priya put together, I don't think we can justify continuing
+Project Titan into next quarter. The infrastructure costs alone have already
+blown past what we projected for the entire year.
+
+We agreed to wind down Titan effective immediately. I'll own communicating
+this to the broader engineering org this week. Marcus, can you make sure the
+infra team stops provisioning new Titan resources today?
+
+Priya — thank you for the budget overrun analysis. That report made this an
+easy call once we saw the real numbers.
+
+Sarah Chen
+VP of Engineering
+
+---
+
+From: Marcus Webb <marcus.webb@acmecorp.com>
+To: Sarah Chen <sarah.chen@acmecorp.com>
+Date: Oct 4, 2025
+Subject: Re: Project Titan - next steps
+
+Understood. I'll freeze provisioning today and let the infra team know.
+
+One flag: David Okafor on the Titan team has been pushing back hard on this
+in Slack. He thinks we're killing it too early, right before the customer
+pilot was supposed to start. I think we should escalate this to him directly
+so he hears it from us and not secondhand.
+
+Marcus

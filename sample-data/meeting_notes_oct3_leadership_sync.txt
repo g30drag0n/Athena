@@ -1,0 +1,27 @@
+Meeting: Leadership Sync
+Date: Oct 3, 2025
+Attendees: Sarah Chen, Marcus Webb, Priya Raman
+
+Agenda:
+1. Q3 budget review
+2. Project Titan status
+
+Notes:
+
+Priya Raman presented the Q3 budget overrun report. Titan's cloud
+infrastructure spend is running 240% over the original projection, driven
+mostly by the GPU cluster used for the recommendation model.
+
+Sarah Chen asked whether the customer pilot (scheduled for November) could
+absorb the overrun if Titan shipped on time. Marcus Webb said engineering
+is still 6-8 weeks from a stable release, which would push costs even
+higher before any revenue materializes.
+
+Group discussed the budget overrun topic at length. Sarah Chen indicated
+she was leaning toward killing the project rather than asking for additional
+budget. No final decision was made in the meeting; Sarah said she wanted to
+sleep on it and follow up over email.
+
+Action items:
+- Priya to send the full budget overrun breakdown to Sarah and Marcus
+- Marcus to prepare an estimate of wind-down costs in case the project is killed
