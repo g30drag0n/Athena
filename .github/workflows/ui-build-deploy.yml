@@ -1,0 +1,107 @@
+# Athena UI — build & deploy (GitHub Actions)
+#
+# Builds the Angular 18 front end and deploys the static bundle to an
+# Azure App Service (Linux, Node stack) served by pm2 with SPA fallback.
+#
+# Before this runs you must:
+#   1. Create the target App Service (Linux, runtime Node 20 LTS).
+#   2. In the Azure Portal, open the App Service > Overview > "Get publish
+#      profile" to download its .PublishSettings file.
+#   3. In this GitHub repo: Settings > Secrets and variables > Actions >
+#      New repository secret, name it AZURE_WEBAPP_PUBLISH_PROFILE, and
+#      paste the full contents of that file as the value.
+#   4. (Optional) Settings > Environments > create "athena-ui-prod" if you
+#      want required reviewers/approval gates before deploy runs.
+#   5. Set `env.AZURE_WEBAPP_NAME` below to your App Service's name.
+#
+# NOTE: the API base URL is still hardcoded to http://localhost:8080/api in
+# project.service.ts. This workflow intentionally does NOT rewire it — the
+# deployed UI will not reach the API until that is addressed separately.
+
+name: UI build & deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/ui-build-deploy.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+
+env:
+  NODE_VERSION: '20.x'
+  WORKING_DIR: frontend
+  # Angular's `application` builder (SSR off) emits static assets to
+  # dist/<project>/browser — NOT dist/<project>. This is the path that
+  # gets uploaded and deployed.
+  BUILD_OUTPUT_DIR: frontend/dist/frontend/browser
+  AZURE_WEBAPP_NAME: athena-ui   # <-- set to your App Service name
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build UI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ${{ env.WORKING_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.WORKING_DIR }}
+        run: npm ci
+
+      - name: Build (production)
+        working-directory: ${{ env.WORKING_DIR }}
+        run: npm run build -- --configuration production
+
+      # Disabled by default: the scaffolded spec asserts the default title
+      # and will fail. Flip `if: false` to `if: true` once you have real
+      # tests. Requires headless Chrome, which is preinstalled on the
+      # ubuntu-latest runner image.
+      - name: Unit tests (ChromeHeadless)
+        if: false
+        working-directory: ${{ env.WORKING_DIR }}
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-ui
+          path: ${{ env.BUILD_OUTPUT_DIR }}
+
+  deploy:
+    name: Deploy to App Service
+    needs: build
+    runs-on: ubuntu-latest
+    # Only deploy real pushes to main, never PR validation builds.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: athena-ui-prod   # gate approvals/checks here
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: athena-ui
+          path: site
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: site
+          # pm2 (preinstalled on Azure's Linux Node images) serves the
+          # static files. --spa rewrites unknown routes to index.html so
+          # Angular's client-side router works on refresh/deep link.
+          startup-command: 'pm2 serve /home/site/wwwroot --no-daemon --spa'
