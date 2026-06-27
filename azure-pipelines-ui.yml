@@ -8,6 +8,14 @@
 #   2. An Environment named `athena-ui-prod` (Pipelines > Environments) if you
 #      want approvals/gates on the deploy stage.
 #   3. An App Service (Linux, runtime Node 20 LTS) -> set `webAppName` below.
+#   4. A self-hosted agent pool -> set `agentPoolName` below to its name.
+#      Microsoft-hosted agents (vmImage) require a parallelism grant on new
+#      orgs/projects (https://aka.ms/azpipelines-parallelism-request), which
+#      can take days to approve. Self-hosted has no such gate. To register
+#      one: Project Settings > Agent pools > Add pool (or use Default) >
+#      New agent, then follow the config.cmd/config.sh steps it shows you.
+#      The agent machine just needs Node 20 + npm; OS doesn't matter for the
+#      build job since these are cross-platform script steps.
 #
 # NOTE: the API base URL is still hardcoded to http://localhost:8080/api in
 # project.service.ts. This pipeline intentionally does NOT rewire it — the
@@ -42,6 +50,7 @@ variables:
   # ---- fill these in for your subscription ----
   azureSubscription: 'athena-azure-sc'   # name of your ARM service connection
   webAppName: 'athena-ui'                # name of the target App Service
+  agentPoolName: 'Default'               # name of your self-hosted agent pool
 
 stages:
   - stage: Build
@@ -50,7 +59,7 @@ stages:
       - job: build
         displayName: npm ci + ng build
         pool:
-          vmImage: 'ubuntu-latest'
+          name: '$(agentPoolName)'
         steps:
           - task: NodeTool@0
             displayName: Use Node $(nodeVersion)
@@ -81,8 +90,8 @@ stages:
 
           # Optional unit tests. Disabled by default because the scaffolded
           # spec asserts the default title and will fail; flip to `true` once
-          # you have real tests. Requires headless Chrome (preinstalled on the
-          # ubuntu-latest image).
+          # you have real tests. Requires headless Chrome installed on the
+          # self-hosted agent.
           - script: npm test -- --watch=false --browsers=ChromeHeadless
             displayName: Unit tests (ChromeHeadless)
             workingDirectory: $(workingDir)
@@ -101,7 +110,7 @@ stages:
       - deployment: deployUi
         displayName: Deploy UI
         pool:
-          vmImage: 'ubuntu-latest'
+          name: '$(agentPoolName)'
         environment: 'athena-ui-prod'   # gate approvals/checks here
         strategy:
           runOnce:
