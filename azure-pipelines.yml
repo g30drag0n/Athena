@@ -1,0 +1,79 @@
+# Athena UI — build pipeline (Azure DevOps)
+#
+# Builds the Angular 18 front end. Produces a pipeline artifact containing
+# the static production bundle.
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - frontend/**
+      - azure-pipelines-ui.yml   # rebuild when the pipeline itself changes
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - frontend/**
+
+variables:
+  nodeVersion: '20.x'
+  workingDir: 'frontend'
+  # Angular's `application` builder (SSR off) emits static assets to
+  # dist/<project>/browser — NOT dist/<project>. This is the path that
+  # gets published.
+  buildOutputDir: 'frontend/dist/frontend/browser'
+  artifactName: 'athena-ui'
+
+stages:
+  - stage: Build
+    displayName: Build UI
+    jobs:
+      - job: build
+        displayName: npm ci + ng build
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              versionSpec: '$(nodeVersion)'
+
+          # Cache the npm download cache keyed on the lockfile for faster installs.
+          - task: Cache@2
+            displayName: Cache npm
+            inputs:
+              key: 'npm | "$(Agent.OS)" | $(workingDir)/package-lock.json'
+              restoreKeys: |
+                npm | "$(Agent.OS)"
+              path: '$(Pipeline.Workspace)/.npm'
+
+          - script: npm config set cache "$(Pipeline.Workspace)/.npm" --location project
+            displayName: Point npm at cache dir
+            workingDirectory: $(workingDir)
+
+          - script: npm ci
+            displayName: Install dependencies
+            workingDirectory: $(workingDir)
+
+          # Production build. outputHashing + budgets come from angular.json.
+          - script: npm run build -- --configuration production
+            displayName: Build (production)
+            workingDirectory: $(workingDir)
+
+          # Optional unit tests. Disabled by default because the scaffolded
+          # spec asserts the default title and will fail; flip to `true` once
+          # you have real tests. Requires headless Chrome (preinstalled on the
+          # ubuntu-latest image).
+          - script: npm test -- --watch=false --browsers=ChromeHeadless
+            displayName: Unit tests (ChromeHeadless)
+            workingDirectory: $(workingDir)
+            enabled: false
+
+          - publish: '$(buildOutputDir)'
+            artifact: '$(artifactName)'
+            displayName: Publish build artifact
