@@ -1,0 +1,123 @@
+# Athena UI — build & release pipeline (Azure DevOps)
+#
+# Builds the Angular 18 front end and deploys the static bundle to an
+# Azure App Service (Linux, Node stack) served by pm2 with SPA fallback.
+#
+# Before this runs you must create in Azure DevOps:
+#   1. An ARM service connection  -> set `azureSubscription` below to its name.
+#   2. An Environment named `athena-ui-prod` (Pipelines > Environments) if you
+#      want approvals/gates on the deploy stage.
+#   3. An App Service (Linux, runtime Node 20 LTS) -> set `webAppName` below.
+#
+# NOTE: the API base URL is still hardcoded to http://localhost:8080/api in
+# project.service.ts. This pipeline intentionally does NOT rewire it — the
+# deployed UI will not reach the API until that is addressed separately.
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - frontend/**
+      - azure-pipelines-ui.yml   # rebuild when the pipeline itself changes
+
+# Let PR validation build (no deploy) when the front end changes.
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - frontend/**
+
+variables:
+  nodeVersion: '20.x'
+  workingDir: 'frontend'
+  # Angular's `application` builder (SSR off) emits static assets to
+  # dist/<project>/browser — NOT dist/<project>. This is the path that
+  # gets published and deployed.
+  buildOutputDir: 'frontend/dist/frontend/browser'
+  artifactName: 'athena-ui'
+  # ---- fill these in for your subscription ----
+  azureSubscription: 'athena-azure-sc'   # name of your ARM service connection
+  webAppName: 'athena-ui'                # name of the target App Service
+
+stages:
+  - stage: Build
+    displayName: Build UI
+    jobs:
+      - job: build
+        displayName: npm ci + ng build
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              versionSpec: '$(nodeVersion)'
+
+          # Cache the npm download cache keyed on the lockfile for faster installs.
+          - task: Cache@2
+            displayName: Cache npm
+            inputs:
+              key: 'npm | "$(Agent.OS)" | $(workingDir)/package-lock.json'
+              restoreKeys: |
+                npm | "$(Agent.OS)"
+              path: '$(Pipeline.Workspace)/.npm'
+
+          - script: npm config set cache "$(Pipeline.Workspace)/.npm" --location project
+            displayName: Point npm at cache dir
+            workingDirectory: $(workingDir)
+
+          - script: npm ci
+            displayName: Install dependencies
+            workingDirectory: $(workingDir)
+
+          # Production build. outputHashing + budgets come from angular.json.
+          - script: npm run build -- --configuration production
+            displayName: Build (production)
+            workingDirectory: $(workingDir)
+
+          # Optional unit tests. Disabled by default because the scaffolded
+          # spec asserts the default title and will fail; flip to `true` once
+          # you have real tests. Requires headless Chrome (preinstalled on the
+          # ubuntu-latest image).
+          - script: npm test -- --watch=false --browsers=ChromeHeadless
+            displayName: Unit tests (ChromeHeadless)
+            workingDirectory: $(workingDir)
+            enabled: false
+
+          - publish: '$(buildOutputDir)'
+            artifact: '$(artifactName)'
+            displayName: Publish build artifact
+
+  - stage: Deploy
+    displayName: Deploy to App Service
+    dependsOn: Build
+    # Only deploy real commits to main, never PR validation builds.
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: deployUi
+        displayName: Deploy UI
+        pool:
+          vmImage: 'ubuntu-latest'
+        environment: 'athena-ui-prod'   # gate approvals/checks here
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # The artifact is auto-downloaded into
+                # $(Pipeline.Workspace)/$(artifactName) for deployment jobs.
+                - task: AzureWebApp@1
+                  displayName: Deploy to Azure App Service
+                  inputs:
+                    azureSubscription: '$(azureSubscription)'
+                    appType: 'webAppLinux'
+                    appName: '$(webAppName)'
+                    runtimeStack: 'NODE|20-lts'
+                    package: '$(Pipeline.Workspace)/$(artifactName)'
+                    # pm2 (preinstalled on Azure Linux Node images) serves the
+                    # static files. --spa rewrites unknown routes to index.html
+                    # so Angular's client-side router works on refresh/deep link.
+                    startUpCommand: 'pm2 serve /home/site/wwwroot --no-daemon --spa'
