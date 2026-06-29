@@ -73,6 +73,15 @@ jobs:
           distribution: temurin
           cache: maven
 
+      # Belt-and-suspenders: the executable bit on mvnw is tracked in git,
+      # but it has regressed to non-executable at least twice already
+      # (likely from a Windows-side tool re-writing the file without
+      # preserving the mode), so this guards against it regressing again
+      # without needing another round-trip to notice and fix it.
+      - name: Ensure mvnw is executable
+        working-directory: ${{ env.WORKING_DIR }}
+        run: chmod +x mvnw
+
       - name: Package (tests skipped — see header note)
         working-directory: ${{ env.WORKING_DIR }}
         run: ./mvnw -B -DskipTests package
