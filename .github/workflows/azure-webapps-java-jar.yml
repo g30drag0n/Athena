@@ -1,0 +1,95 @@
+# Athena API — build & deploy (GitHub Actions)
+#
+# Builds the Spring Boot backend with the Maven wrapper and deploys the
+# executable jar to an Azure App Service (Linux, Java SE stack).
+#
+# Before this runs you must:
+#   1. Create the target App Service with Runtime stack = Java 17
+#      (Java SE, not Tomcat) on Linux. Azure's Oryx build will run a single
+#      deployed jar automatically (`java -jar app.jar`) with this stack.
+#   2. In the Azure Portal, open the App Service > Configuration >
+#      Application settings and add DB_URL, DB_USER, DB_PASSWORD,
+#      OPENAI_API_KEY (and optionally UPLOAD_DIR). These are read by
+#      application.properties at runtime — the workflow does not set them.
+#   3. App Service > Overview > "Get publish profile" to download its
+#      .PublishSettings file.
+#   4. In this GitHub repo: Settings > Secrets and variables > Actions >
+#      New repository secret, name it AZURE_WEBAPP_PUBLISH_PROFILE_API
+#      (kept distinct from the UI's secret since this targets a different
+#      App Service), and paste the full contents of that file.
+#   5. (Optional) Settings > Environments > create "athena-api-prod" if you
+#      want required reviewers/approval gates before deploy runs.
+#   6. Set `env.AZURE_WEBAPP_NAME` below to your App Service's name.
+#
+# NOTE: tests are skipped during the build (-DskipTests). The scaffolded
+# AthenaApplicationTests boots the full Spring context, which needs a live
+# Postgres connection and OPENAI_API_KEY — neither is available in CI by
+# default. Wire up a test database/secrets and remove -DskipTests once that
+# exists.
+
+name: API build & deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/api-build-deploy.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+
+env:
+  JAVA_VERSION: '17'
+  WORKING_DIR: backend
+  AZURE_WEBAPP_NAME: athena-api   # <-- set to your App Service name
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Package (tests skipped — see header note)
+        working-directory: ${{ env.WORKING_DIR }}
+        run: ./mvnw -B -DskipTests package
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-api
+          path: ${{ env.WORKING_DIR }}/target/*.jar
+
+  deploy:
+    name: Deploy to App Service
+    needs: build
+    runs-on: ubuntu-latest
+    # Only deploy real pushes to main, never PR validation builds.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: athena-api-prod   # gate approvals/checks here
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: athena-api
+          path: app
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_API }}
+          package: 'app/*.jar'
