@@ -53,7 +53,7 @@ on:
 env:
   JAVA_VERSION: '17'
   WORKING_DIR: backend
-  AZURE_WEBAPP_NAME: athena-api   # <-- set to your App Service name
+  AZURE_WEBAPP_NAME: athena-service
 
 permissions:
   contents: read
