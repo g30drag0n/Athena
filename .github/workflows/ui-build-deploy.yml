@@ -3,16 +3,26 @@
 # Builds the Angular 18 front end and deploys the static bundle to an
 # Azure App Service (Linux, Node stack) served by pm2 with SPA fallback.
 #
-# Before this runs you must:
+# Auth is via OIDC (no stored Azure credential) — Basic Auth/publish
+# profiles are disabled on this subscription's App Services. Before this
+# runs you must:
 #   1. Create the target App Service (Linux, runtime Node 20 LTS).
-#   2. In the Azure Portal, open the App Service > Overview > "Get publish
-#      profile" to download its .PublishSettings file.
-#   3. In this GitHub repo: Settings > Secrets and variables > Actions >
-#      New repository secret, name it AZURE_WEBAPP_PUBLISH_PROFILE, and
-#      paste the full contents of that file as the value.
-#   4. (Optional) Settings > Environments > create "athena-ui-prod" if you
-#      want required reviewers/approval gates before deploy runs.
-#   5. Set `env.AZURE_WEBAPP_NAME` below to your App Service's name.
+#   2. Create an Azure AD App Registration and grant it a role (e.g.
+#      Contributor) scoped to just this App Service.
+#   3. Add a federated credential on that App Registration: issuer
+#      https://token.actions.githubusercontent.com, audience
+#      api://AzureADTokenExchange, subject
+#      repo:<org>/<repo>:environment:athena-ui-prod (matches the
+#      `environment:` below — GitHub only mints a token with this subject
+#      when the job runs under that environment).
+#   4. Settings > Environments > create "athena-ui-prod" (required, not
+#      optional, for OIDC: the federated credential subject above only
+#      matches jobs running under this environment). Add required
+#      reviewers here too if you want an approval gate.
+#   5. Add three secrets on that environment: AZURE_CLIENT_ID (the App
+#      Registration's Application ID), AZURE_TENANT_ID, and
+#      AZURE_SUBSCRIPTION_ID.
+#   6. Set `env.AZURE_WEBAPP_NAME` below to your App Service's name.
 #
 # NOTE: the API base URL is still hardcoded to http://localhost:8080/api in
 # project.service.ts. This workflow intentionally does NOT rewire it — the
@@ -89,7 +99,10 @@ jobs:
     # Deploy on real pushes to main or a manual on-demand run against main;
     # never on PR validation builds.
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    environment: athena-ui-prod   # gate approvals/checks here
+    environment: athena-ui-prod   # gate approvals/checks here; also the OIDC federated-credential subject
+    permissions:
+      id-token: write   # required for azure/login to mint an OIDC token
+      contents: read
     steps:
       - name: Download build artifact
         uses: actions/download-artifact@v4
@@ -97,11 +110,17 @@ jobs:
           name: athena-ui
           path: site
 
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: site
           # pm2 (preinstalled on Azure's Linux Node images) serves the
           # static files. --spa rewrites unknown routes to index.html so
