@@ -34,11 +34,12 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
-      - '.github/workflows/api-build-deploy.yml'
+      - '.github/workflows/azure-webapps-java-jar.yml'
   pull_request:
     branches: [main]
     paths:
       - 'backend/**'
+  workflow_dispatch: {}   # lets you trigger a run on demand from the Actions tab
 
 env:
   JAVA_VERSION: '17'
@@ -77,8 +78,9 @@ jobs:
     name: Deploy to App Service
     needs: build
     runs-on: ubuntu-latest
-    # Only deploy real pushes to main, never PR validation builds.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Deploy on real pushes to main or a manual on-demand run against main;
+    # never on PR validation builds.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     environment: athena-api-prod   # gate approvals/checks here
     steps:
       - name: Download build artifact
