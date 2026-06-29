@@ -20,11 +20,11 @@
 #   4. Add a federated credential on that App Registration: issuer
 #      https://token.actions.githubusercontent.com, audience
 #      api://AzureADTokenExchange, subject
-#      repo:<org>/<repo>:environment:athena-api-prod (matches the
+#      repo:<org>/<repo>:environment:athena-service-prod (matches the
 #      `environment:` below).
-#   5. Settings > Environments > create "athena-api-prod" (required, not
-#      optional, for OIDC). Add required reviewers here too if you want an
-#      approval gate.
+#   5. Settings > Environments > create "athena-service-prod" (required,
+#      not optional, for OIDC). Add required reviewers here too if you
+#      want an approval gate.
 #   6. Add three secrets on that environment: AZURE_CLIENT_ID (this App
 #      Registration's Application ID — different from the UI workflow's),
 #      AZURE_TENANT_ID, and AZURE_SUBSCRIPTION_ID.
@@ -99,7 +99,7 @@ jobs:
     # Deploy on real pushes to main or a manual on-demand run against main;
     # never on PR validation builds.
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    environment: athena-api-prod   # gate approvals/checks here; also the OIDC federated-credential subject
+    environment: athena-service-prod   # gate approvals/checks here; also the OIDC federated-credential subject
     permissions:
       id-token: write   # required for azure/login to mint an OIDC token
       contents: read
