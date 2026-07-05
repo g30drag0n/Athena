@@ -58,6 +58,7 @@ jobs:
   build:
     name: Build UI
     runs-on: ubuntu-latest
+    environment: athena-ui-prod
     steps:
       - name: Checkout
         uses: actions/checkout@v4
