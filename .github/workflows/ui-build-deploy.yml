@@ -73,6 +73,15 @@ jobs:
         working-directory: ${{ env.WORKING_DIR }}
         run: npm ci
 
+      - name: Inject basic auth credentials
+        working-directory: ${{ env.WORKING_DIR }}
+        env:
+          AUTH_USER: ${{ secrets.BASIC_AUTH_USERNAME }}
+          AUTH_PASS: ${{ secrets.BASIC_AUTH_PASSWORD }}
+        run: |
+          sed -i "s/REPLACE_USERNAME/${AUTH_USER}/g" src/environments/environment.prod.ts
+          sed -i "s/REPLACE_PASSWORD/${AUTH_PASS}/g" src/environments/environment.prod.ts
+
       - name: Build (production)
         working-directory: ${{ env.WORKING_DIR }}
         run: npm run build -- --configuration production
