@@ -41,7 +41,7 @@ public class OpenAiService {
             - PRECEDED: a meeting or event preceded a decision
             - INFORMED: a document or topic informed a decision
             - RESPONSIBLE_FOR: a person is responsible for a document or topic
-            - ESCALATED_TO: a decision or topic was escalated to a person
+            - ESCALATED_TO: a person escalated a decision or topic to another person (source=escalator, target=person escalated to; e.g. "David Okafor escalated the renewal risk to Maya Singh" → source=David Okafor, target=Maya Singh, type=ESCALATED_TO)
             """;
 
     private final RestClient restClient;
